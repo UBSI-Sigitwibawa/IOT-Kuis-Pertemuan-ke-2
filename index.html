@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis IoT Pertemuan 2</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 850px; margin: 0 auto; padding: 20px; background-color: #f0f2f5; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 25px; }
+        h1 { color: #1a73e8; text-align: center; margin-bottom: 10px; }
+        .info-header { text-align: center; color: #5f6368; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #202124; }
+        input { width: 100%; padding: 12px; border: 1.5px solid #dadce0; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        input:focus { border-color: #1a73e8; outline: none; }
+        .question { margin-bottom: 30px; padding: 20px; border: 1px solid #e8eaed; border-radius: 8px; background-color: #ffffff; }
+        .question-text { font-size: 1.1em; font-weight: 600; margin-bottom: 15px; color: #202124; }
+        .options { list-style: none; padding: 0; }
+        .options li { margin: 10px 0; padding: 12px 15px; border: 1.5px solid #f1f3f4; border-radius: 8px; cursor: pointer; transition: all 0.2s ease; background-color: #f8f9fa; }
+        .options li:hover { background-color: #e8f0fe; border-color: #d2e3fc; }
+        .correct { background-color: #e6f4ea !important; border-color: #34a853 !important; color: #137333; font-weight: bold; }
+        .wrong { background-color: #fce8e6 !important; border-color: #ea4335 !important; color: #c5221f; }
+        .rationale { margin-top: 15px; padding: 12px; background: #f1f3f4; border-left: 5px solid #1a73e8; display: none; font-size: 0.95em; color: #3c4043; border-radius: 4px; }
+        .btn-container { display: flex; gap: 10px; margin-top: 20px; }
+        button { flex: 1; padding: 15px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: 600; transition: background 0.3s; }
+        #btn-submit { background-color: #1a73e8; color: white; }
+        #btn-submit:hover { background-color: #1557b0; }
+        #btn-pdf { background-color: #34a853; color: white; display: none; }
+        #btn-pdf:hover { background-color: #2d8e47; }
+        #result-summary { text-align: center; font-size: 1.5em; font-weight: bold; color: #1a73e8; display: none; }
+        @media print { .btn-container { display: none; } }
+    </style>
+</head>
+<body>
+
+<div id="content-to-export">
+    <div class="card">
+        <h1>KUIS PERTEMUAN 2: ARSITEKTUR IOT</h1>
+        <div class="info-header">Materi: Sensor, Aktuator, dan Jaringan</div>
+        
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Nama Mahasiswa</label>
+                <input type="text" id="nama" placeholder="Nama Lengkap">
+            </div>
+            <div class="form-group">
+                <label>NIM</label>
+                <input type="text" id="nim" placeholder="Nomor Induk Mahasiswa">
+            </div>
+            <div class="form-group">
+                <label>Kelas</label>
+                <input type="text" id="kelas" placeholder="Contoh: 12.4A.01">
+            </div>
+            <div class="form-group">
+                <label>Tanggal</label>
+                <input type="date" id="tanggal">
+            </div>
+        </div>
+    </div>
+
+    <div id="questions-area"></div>
+
+    <div id="result-summary" class="card"></div>
+</div>
+
+<div class="btn-container">
+    <button id="btn-submit" onclick="showResults()">Selesai & Lihat Skor</button>
+    <button id="btn-pdf" onclick="saveAsPDF()">Simpan Hasil (PDF)</button>
+</div>
+
+<script>
+    const questions = [
+        { q: "Komponen manakah yang berfungsi sebagai 'Panca Indera Digital' dalam ekosistem IoT?", a: 1, options: ["Aktuator", "Sensor", "Mikrokontroler", "Gateway"], r: "Sensor bertindak sebagai pengumpul fakta dunia nyata (input)." },
+        { q: "Dalam pertanian presisi, sensor apa yang memantau kadar air tanah?", a: 2, options: ["Sensor Kinetik", "Sensor Identifikasi", "Sensor Kelembaban Tanah", "Giroskop"], r: "Sensor kelembaban tanah mengukur ketersediaan air bagi tanaman." },
+        { q: "Fungsi utama Aktuator adalah:", a: 0, options: ["Mengonversi sinyal digital menjadi aksi fisik", "Menyimpan log data", "Mengirim sinyal radio", "Mendeteksi suhu"], r: "Aktuator adalah 'otot' yang melakukan tindakan fisik." },
+        { q: "Perangkat yang disebut 'Otak Refleks' (Edge Computing lokal) adalah:", a: 1, options: ["Platform Cloud", "Mikrokontroler", "Router Wi-Fi", "Database"], r: "Mikrokontroler (ESP32/Arduino) memproses data secara instan di lokal." },
+        { q: "Protokol internal yang hanya membutuhkan dua kabel (SDA/SCL) adalah:", a: 1, options: ["SPI", "I2C", "UART", "Digital I/O"], r: "I2C (Inter-Integrated Circuit) menggunakan jalur serial data dan clock." },
+        { q: "Kelemahan Wi-Fi untuk penggunaan di area hutan luas adalah:", a: 1, options: ["Data terlalu lambat", "Boros baterai & jangkauan pendek", "Tidak aman", "Sinyal terlalu kuat"], r: "Wi-Fi tidak didesain untuk jarak jauh (LPWAN) dan boros energi." },
+        { q: "Protokol Mesh yang ideal untuk menembus dinding gedung bertingkat adalah:", a: 2, options: ["BLE", "Wi-Fi", "Zigbee", "LoRaWAN"], r: "Zigbee menggunakan topologi Mesh untuk memperkuat sinyal antar perangkat." },
+        { q: "Keunggulan NB-IoT untuk Smart Meter perkotaan adalah:", a: 1, options: ["Bandwidth video tinggi", "Sinyal kuat menembus tanah/basement", "Tanpa biaya operator", "Jangkauan hanya 10 meter"], r: "NB-IoT didesain menembus penghalang fisik seperti tanah dan beton." },
+        { q: "Menyalakan kipas otomatis saat suhu 30°C adalah contoh dari:", a: 1, options: ["Analisis Cloud", "Aksi Lokal (Refleks)", "Transmisi Data", "Konversi Transduser"], r: "Aksi lokal dilakukan langsung oleh MCU tanpa menunggu instruksi cloud." },
+        { q: "Prinsip 'Trade-Off' dalam pemilihan protokol IoT mencakup:", a: 1, options: ["Harga beli alat", "Jangkauan vs Konsumsi Daya vs Bandwidth", "Merk perangkat", "Warna kabel"], r: "Trade-off adalah keseimbangan antara hukum fisika operasional jaringan." },
+        { q: "Sensor kinetik yang mendeteksi posisi dan kemiringan objek adalah:", a: 1, options: ["Sensor LDR", "Giroskop", "Solenoid", "Sensor Gas"], r: "Giroskop memantau rotasi dan orientasi fisik objek." },
+        { q: "Protokol paling hemat energi untuk perangkat wearable (Smartwatch) adalah:", a: 1, options: ["LoRaWAN", "BLE (Bluetooth Low Energy)", "Wi-Fi", "NB-IoT"], r: "BLE dirancang untuk konsumsi daya ultra rendah pada jarak personal." },
+        { q: "Relay pada lampu jalan Smart City berfungsi sebagai:", a: 1, options: ["Sensor cahaya", "Saklar elektrik daya besar", "Pengirim sinyal 5G", "Penyimpan energi"], r: "Relay memutus atau menyambung arus listrik berdasarkan sinyal kontrol." },
+        { q: "Karakteristik utama LoRaWAN adalah:", a: 1, options: ["Bandwidth sangat tinggi", "Jarak jauh dengan paket data kecil", "Butuh kabel fiber", "Sangat boros baterai"], r: "LoRaWAN unggul dalam jangkauan jarak jauh dengan konsumsi daya minimal." },
+        { q: "Aktuator pengatur katup aliran air otomatis disebut:", a: 1, options: ["Motor DC", "Solenoid Valve", "RFID", "Accelerometer"], r: "Solenoid mengontrol aliran cairan menggunakan prinsip elektromagnetik." },
+        { q: "Analisis di Cloud disebut 'Jalur Lambat' karena adanya:", a: 1, options: ["Gangguan cuaca", "Latensi transmisi internet", "Data yang terlalu besar", "Kerusakan hardware"], r: "Transmisi data ke server pusat membutuhkan waktu (latensi)." },
+        { q: "Protokol yang tepat untuk CCTV Streaming di rumah adalah:", a: 1, options: ["Zigbee", "Wi-Fi", "Bluetooth", "LoRaWAN"], r: "Wi-Fi menyediakan bandwidth tinggi yang dibutuhkan untuk data video." },
+        { q: "NB-IoT memudahkan Pemkot dalam implementasi Smart City karena:", a: 1, options: ["Alatnya gratis", "Menumpang jaringan seluler eksisting", "Tanpa baterai", "Sangat cepat"], r: "Pemerintah tidak perlu membangun tower mandiri karena menggunakan jaringan seluler." },
+        { q: "Maksud dari 'Jangan gunakan meriam untuk menembak burung' adalah:", a: 1, options: ["Larang teknologi militer", "Gunakan teknologi sesuai skala kebutuhan", "Gunakan alat paling mahal", "Sensor harus kecil"], r: "Pilihlah solusi yang efisien, tidak berlebihan namun mencukupi." },
+        { q: "Identifikasi status 'Terlalu Panas' terjadi pada tahap:", a: 1, options: ["Input Fisik", "Logika (Mikrokontroler)", "Output Aktuator", "Analisis Cloud"], r: "Logika pemrosesan status dilakukan di dalam unit kontroler." }
+    ];
+
+    const area = document.getElementById('questions-area');
+    let userAnswers = new Array(questions.length).fill(null);
+
+    questions.forEach((item, index) => {
+        let optHtml = '';
+        item.options.forEach((opt, i) => {
+            optHtml += `<li onclick="selectOption(this, ${index}, ${i})">${opt}</li>`;
+        });
+        area.innerHTML += `
+            <div class="question" id="q-block-${index}">
+                <div class="question-text">${index + 1}. ${item.q}</div>
+                <ul class="options">${optHtml}</ul>
+                <div class="rationale" id="rat-${index}">${item.r}</div>
+            </div>
+        `;
+    });
+
+    function selectOption(el, qIdx, optIdx) {
+        if (userAnswers[qIdx] !== null) return;
+        userAnswers[qIdx] = optIdx;
+        
+        const correct = questions[qIdx].a;
+        const rationale = document.getElementById(`rat-${qIdx}`);
+        const parent = el.parentNode;
+
+        if (optIdx === correct) {
+            el.classList.add('correct');
+        } else {
+            el.classList.add('wrong');
+            parent.children[correct].classList.add('correct');
+        }
+        rationale.style.display = 'block';
+    }
+
+    function showResults() {
+        let score = 0;
+        userAnswers.forEach((ans, i) => { if(ans === questions[i].a) score++; });
+        
+        const summary = document.getElementById('result-summary');
+        summary.style.display = 'block';
+        summary.innerHTML = `Skor Akhir: ${score} / ${questions.length} (${(score/questions.length*100).toFixed(0)}%)`;
+        
+        document.getElementById('btn-submit').style.display = 'none';
+        document.getElementById('btn-pdf').style.display = 'block';
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function saveAsPDF() {
+        const element = document.getElementById('content-to-export');
+        const nim = document.getElementById('nim').value || 'Tanpa-NIM';
+        
+        const opt = {
+            margin:       [0.5, 0.5],
+            filename:     `Hasil_Kuis_IoT_${nim}.pdf`,
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, logging: false, useCORS: true },
+            jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+
+        // Menjalankan fungsi html2pdf
+        html2pdf().set(opt).from(element).save().catch(err => console.log(err));
+    }
+</script>
+
+</body>
+</html>
